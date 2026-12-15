@@ -1,0 +1,6 @@
+# Binary test fixtures go through Git LFS (shared sample models live in gaeco-ext).
+*.ifc filter=lfs diff=lfs merge=lfs -text
+*.zip filter=lfs diff=lfs merge=lfs -text
+
+# cmd.exe runs batch files with LF-only line endings unreliably; keep them CRLF.
+*.bat text eol=crlf

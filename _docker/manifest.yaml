@@ -1,0 +1,26 @@
+# Copyright (c) 2025 Ekkodale GmbH. All rights reserved.
+#
+# This file is part of the gaeco platform system.
+#
+# Use of this file is governed by the terms of the license
+# in LICENSE.md at the root of this repository.
+# Unauthorized copying, modification, distribution, or use of this file,
+# via any medium, is strictly prohibited except as expressly permitted
+# under that license.
+
+packageId: app-room-booking
+version: 1.0.0
+name: Room Booking
+description: "Gaeco Room Booking - books rooms and desks of the buildings in the graph and guides people to them on an indoor map. Two menu entries, Raumbuchung (works without floor plans) and Navigation (for buildings whose IFC model was uploaded), and the viewer Buchung for a room or desk selected in any app."
+dockerComposeFile: "docker-compose.yml"
+envSchemaFile: ".env.schema.yaml"
+iconFile: "room-booking.svg"
+readmeFile: "README.md"
+documentationUrl: "https://github.com/gaeco-ekkodale/app-room-booking/tree/main/docs"
+repositoryUrl: "https://github.com/gaeco-ekkodale/app-room-booking"
+isPrivate: true
+tags:
+  - gaeco
+  - booking
+  - navigation
+  - ifc

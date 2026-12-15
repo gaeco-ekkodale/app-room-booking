@@ -1,0 +1,8 @@
+# Test and lint tooling (CI: Nuke ServerRestore installs both files).
+pytest>=9.2.0
+pytest-asyncio>=1.5.0
+pytest-cov>=7.1.0
+httpx2>=2.18.1
+aiosqlite>=0.22.1
+# Pinned: new stable rules in the selected families would otherwise fail CI without a code change.
+ruff==0.17.7

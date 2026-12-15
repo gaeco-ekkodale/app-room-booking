@@ -1,0 +1,14 @@
+line-length = 100
+target-version = "py315"
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = [
+    "B008",   # FastAPI Depends()/File() defaults are the idiom
+    "UP042",  # str+Enum kept on purpose: StrEnum changes str() and the stored values' repr
+]
+
+[lint.per-file-ignores]
+"alembic/versions/*" = ["E501"]
+# SQLAlchemy relationship() annotations name the other models, resolved at mapping (deferred annotations).
+"app/models/*" = ["F821"]

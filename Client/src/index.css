@@ -1,0 +1,109 @@
+/*
+ * Copyright (c) 2025 Ekkodale GmbH. All rights reserved.
+ *
+ * This file is part of the gaeco platform system.
+ *
+ * Use of this file is governed by the terms of the license
+ * in LICENSE.md at the root of this repository.
+ * Unauthorized copying, modification, distribution, or use of this file,
+ * via any medium, is strictly prohibited except as expressly permitted
+ * under that license.
+ */
+
+@import 'tailwindcss';
+
+/* The colours of the PluginHost (--app-color-*, set on :root by the host). */
+@theme {
+  --color-primary: var(--app-color-primary);
+  --color-secondary: var(--app-color-secondary);
+  --color-light: var(--app-color-light);
+}
+
+/* The buttons of every gaeco module: flat, rounded, semibold, sentence case. */
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-height: 36px;
+    padding: 0 1rem;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    transition: background-color 120ms, border-color 120ms;
+  }
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .btn-small {
+    min-height: 28px;
+    padding: 0 0.75rem;
+    font-size: 0.75rem;
+  }
+  .btn-primary {
+    background-color: var(--color-primary);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--color-primary) 85%, #000);
+  }
+  .btn-outlined {
+    border-color: #d5dae3;
+    color: var(--color-gray-900);
+    background-color: #fff;
+  }
+  .btn-outlined:hover:not(:disabled) {
+    border-color: #9aa3b2;
+    background-color: #f8f9fb;
+  }
+  .btn-danger {
+    border-color: var(--color-red-300);
+    color: var(--color-red-700);
+    background-color: #fff;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background-color: var(--color-red-50);
+  }
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+
+  /* Tailwind v4 dropped the pointer cursor on buttons; keep the v3 behaviour. */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /*
+    Only for the standalone dev page (index.html): inside the PluginHost these selectors reach the
+    host's page too. In the base layer, like all of Tailwind v4, the host's own styles win - an
+    unlayered rule here (or Tailwind v3's unlayered preflight) overrode the host, e.g. its logo
+    size.
+  */
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+}
