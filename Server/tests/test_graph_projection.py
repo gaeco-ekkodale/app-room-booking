@@ -8,9 +8,9 @@
 # via any medium, is strictly prohibited except as expressly permitted
 # under that license.
 
-"""The projection on the shape of the gaeco test instance (use case 2-Building).
+"""The projection on the shape of a real instance.
 
-"ekkodale Headquarter" is an IBPDI building with two IFC trees: the uploaded model (storeys,
+"Musterhaus" is an IBPDI building with two IFC trees: the uploaded model (storeys,
 spaces, furniture on the storey) and a strand created by hand without names or geometry.
 """
 
@@ -61,11 +61,11 @@ def rel(subject, predicate, obj, _subject_kind=None, _object_kind=None, deleted=
     return RelationChanged(subject, predicate, obj, deleted)
 
 
-HQ = [
-    node("B", "ibpdi", "ekkodale Headquarter"),
-    node("H", "building", "ekkodale Headquarter", GlobalId="1rqhtpJLX6rRbEvetmxT6x"),
-    node("S0", "storey", "Ebene 0"),
-    node("S-1", "storey", "Ebene -1"),
+OFFICE = [
+    node("B", "ibpdi", "Musterhaus"),
+    node("H", "building", "Musterhaus", GlobalId="2Musterhaus00000000001"),
+    node("S0", "storey", "EG"),
+    node("S-1", "storey", "UG"),
     node("R1", "space", "1", NetFloorArea="150"),
     node("R2", "space", "2", NetFloorArea="21,5"),
     node(
@@ -131,17 +131,17 @@ async def release_building(db, graph_node_id="B"):
 
 
 async def test_ibpdi_building_collects_the_model_and_the_hand_made_strand(db):
-    await apply_all(db, HQ)
+    await apply_all(db, OFFICE)
 
     buildings = await rows(db, Building)
     assert list(buildings) == ["B"]
-    assert buildings["B"].name == "ekkodale Headquarter"
+    assert buildings["B"].name == "Musterhaus"
     assert buildings["B"].use_case_id == UC
 
     levels = await rows(db, Level)
     assert {k: (v.name, v.ordinal) for k, v in levels.items()} == {
-        "S0": ("Ebene 0", 0),
-        "S-1": ("Ebene -1", -1),
+        "S0": ("EG", 0),
+        "S-1": ("UG", -1),
         "SM": ("Geschoss 1", 0),
     }
     assert {lv.building_id for lv in levels.values()} == {buildings["B"].id}
@@ -153,7 +153,7 @@ async def test_ibpdi_building_collects_the_model_and_the_hand_made_strand(db):
 
 
 async def test_nothing_is_bookable_until_released(db):
-    await apply_all(db, HQ)
+    await apply_all(db, OFFICE)
 
     assert not any(r.is_bookable for r in (await rows(db, Room)).values())
     assert await bookable_desks(db) == {}
@@ -162,7 +162,7 @@ async def test_nothing_is_bookable_until_released(db):
 
 
 async def test_only_desks_become_bookable_furniture(db):
-    await apply_all(db, HQ)
+    await apply_all(db, OFFICE)
     await release_building(db)
 
     desks = await bookable_desks(db)
@@ -173,7 +173,7 @@ async def test_only_desks_become_bookable_furniture(db):
     # ...which are still known (the admin can make them bookable), just not bookable.
     assert {"K", "T"} <= set(await rows(db, Desk))
     assert desks["D1"].name == "Tisch 1200x800 #2404339"
-    # On the test instance furniture hangs on the storey: bookable, but in no room.
+    # Here furniture hangs on the storey: bookable, but in no room.
     assert desks["D1"].room_id is None
     assert desks["D1"].level_id == levels["S0"].id
     # Contained in a space: in that room, which therefore is booked per desk.
@@ -183,23 +183,23 @@ async def test_only_desks_become_bookable_furniture(db):
 
 
 async def test_relations_before_nodes_give_the_same_result(db):
-    relations = [e for e in HQ if isinstance(e, RelationChanged)]
-    nodes = [e for e in HQ if isinstance(e, NodeUpserted)]
+    relations = [e for e in OFFICE if isinstance(e, RelationChanged)]
+    nodes = [e for e in OFFICE if isinstance(e, NodeUpserted)]
 
     await apply_all(db, relations + nodes)
     await release_building(db)
 
     assert set(await rows(db, Room)) == {"R1", "R2", "RM"}
     assert set(await bookable_desks(db)) == {"D1", "D2"}
-    assert (await rows(db, Building))["B"].name == "ekkodale Headquarter"
+    assert (await rows(db, Building))["B"].name == "Musterhaus"
 
 
 async def test_replay_changes_nothing(db):
-    projector = await apply_all(db, HQ)
+    projector = await apply_all(db, OFFICE)
     before = {k: r.id for k, r in (await rows(db, Room)).items()}
     buildings_before = len((await db.execute(select(Building))).scalars().all())
 
-    await apply_all(db, HQ, projector)
+    await apply_all(db, OFFICE, projector)
 
     assert {k: r.id for k, r in (await rows(db, Room)).items()} == before
     assert len((await db.execute(select(Building))).scalars().all()) == buildings_before
@@ -207,7 +207,7 @@ async def test_replay_changes_nothing(db):
 
 
 async def test_a_node_state_replaces_the_previous_one(db):
-    await apply_all(db, HQ)
+    await apply_all(db, OFFICE)
 
     await apply_all(db, [NodeUpserted("R2", CLS["space"], {NAME: "2.01"}, UC)])
 
@@ -217,7 +217,7 @@ async def test_a_node_state_replaces_the_previous_one(db):
 
 
 async def test_deleted_space_takes_its_desk_out(db):
-    await apply_all(db, HQ)
+    await apply_all(db, OFFICE)
 
     await apply_all(db, [NodeDeleted("R2")])
 
@@ -227,7 +227,7 @@ async def test_deleted_space_takes_its_desk_out(db):
 
 
 async def test_unlinked_strand_becomes_a_building_of_its_own(db):
-    await apply_all(db, HQ)
+    await apply_all(db, OFFICE)
 
     await apply_all(db, [rel("B", LINK, "M", "ibpdi", "building", deleted=True)])
 
@@ -239,7 +239,7 @@ async def test_unlinked_strand_becomes_a_building_of_its_own(db):
 
 
 async def test_linking_a_building_folds_it_into_the_ibpdi_building(db):
-    events = [e for e in HQ if not (isinstance(e, RelationChanged) and e.object == "M")]
+    events = [e for e in OFFICE if not (isinstance(e, RelationChanged) and e.object == "M")]
     await apply_all(db, events)
     assert set(await rows(db, Building)) == {"B", "M"}
 
@@ -254,11 +254,11 @@ async def test_imported_model_is_no_building_of_its_own_once_linked(db):
     # What the IFC Importer does: the model arrives first, the link from the IBPDI building to
     # its IfcBuilding last.
     model = [
-        node("B", "ibpdi", "ekkodale Headquarter"),
+        node("B", "ibpdi", "Musterhaus"),
         node("P", "project"),
         node("Si", "site"),
-        node("H", "building", "ekkodale Headquarter"),
-        node("S0", "storey", "Ebene 0"),
+        node("H", "building", "Musterhaus"),
+        node("S0", "storey", "EG"),
         rel("P", AGG, "Si", "project", "site"),
         rel("Si", AGG, "H", "site", "building"),
         rel("H", AGG, "S0", "building", "storey"),
@@ -278,7 +278,7 @@ async def test_imported_model_is_no_building_of_its_own_once_linked(db):
 
 
 async def test_walls_are_passed_by(db):
-    await apply_all(db, HQ)
+    await apply_all(db, OFFICE)
     projector = GraphProjector()
 
     touched = await projector.apply(db, node("W", "wall", "Wand"))
@@ -305,7 +305,7 @@ def test_predefined_types_count_other_classes_with_the_prefix_do_not(cls, kind):
 
 
 async def test_reclassified_desk_is_no_longer_bookable(db):
-    await apply_all(db, HQ)
+    await apply_all(db, OFFICE)
 
     await apply_all(db, [NodeUpserted("D1", CLS["wall"], {}, UC)])
 
@@ -315,8 +315,8 @@ async def test_reclassified_desk_is_no_longer_bookable(db):
 @pytest.mark.parametrize(
     ("name", "ordinal"),
     [
-        ("Ebene 0", 0),
-        ("Ebene -1", -1),
+        ("Ebene 3", 3),
+        ("Ebene -2", -2),
         ("OG 2", 2),
         ("EG", 0),
         ("UG", -1),
@@ -337,7 +337,7 @@ def test_desk_display_name():
 
 
 async def test_deleted_ibpdi_building_leaves_its_ifc_trees_as_buildings_of_their_own(db):
-    await apply_all(db, HQ)
+    await apply_all(db, OFFICE)
 
     await apply_all(db, [NodeDeleted("B")])
 
@@ -345,14 +345,14 @@ async def test_deleted_ibpdi_building_leaves_its_ifc_trees_as_buildings_of_their
     assert "B" in await rows(db, Building, active=False)
     # The uploaded model and the hand-made strand are still in the graph, now on their own.
     assert set(buildings) == {"H", "M"}
-    assert buildings["H"].name == "ekkodale Headquarter"
+    assert buildings["H"].name == "Musterhaus"
     levels = await rows(db, Level)
     assert levels["S0"].building_id == buildings["H"].id
     assert levels["SM"].building_id == buildings["M"].id
 
 
 async def test_deleted_building_tree_takes_rooms_and_desks_out(db):
-    await apply_all(db, HQ)
+    await apply_all(db, OFFICE)
 
     await apply_all(db, [NodeDeleted(n) for n in ("D1", "D2", "R1", "R2", "S0", "S-1", "H")])
 

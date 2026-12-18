@@ -25,8 +25,8 @@ WINDOW = {"start_time": T0.isoformat(), "end_time": (T0 + timedelta(hours=2)).is
 
 async def _building(db):
     other = User(keycloak_subject="someone", email="o@x.de", name="Other")
-    building = Building(name="HQ")
-    ground = Level(building=building, name="Ebene 0", ordinal=0)
+    building = Building(name="Musterhaus")
+    ground = Level(building=building, name="EG", ordinal=0)
     office = Room(
         is_bookable=True, level=ground, name="8", long_name="Meeting", graph_node_id="n-office"
     )
@@ -66,7 +66,7 @@ async def test_a_desk_with_its_room_storey_and_building(client, db):
     data = response.json()
     assert data["kind"] == "desk"
     assert (data["name"], data["room_name"], data["room_long_name"]) == ("Tisch A", "1", "Großraum")
-    assert (data["level_name"], data["building_name"]) == ("Ebene 0", "HQ")
+    assert (data["level_name"], data["building_name"]) == ("EG", "Musterhaus")
     assert data["bookable"] is True
     assert data["reason"] is None
     assert data["free"] is None  # no window, no status
@@ -122,7 +122,7 @@ async def test_a_desk_on_its_storey_and_a_desk_in_a_room_booked_whole(client, db
     loose = (await client.get("/spaces/by-node/n-loose")).json()
     in_office = (await client.get("/spaces/by-node/n-in-office")).json()
 
-    assert (loose["bookable"], loose["room_id"], loose["level_name"]) == (True, None, "Ebene 0")
+    assert (loose["bookable"], loose["room_id"], loose["level_name"]) == (True, None, "EG")
     assert in_office["reason"] == "whole_room"
 
 

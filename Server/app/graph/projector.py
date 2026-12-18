@@ -13,13 +13,13 @@
 What a building is, from the booking point of view:
 
 * an IBPDI building with every IFC tree linked to it (IBPDI building -> IfcBuilding), the
-  uploaded model as well as storeys and spaces created by hand. On the gaeco test instance
-  "ekkodale Headquarter" has three such trees, only one of them with geometry;
+  uploaded model as well as storeys and spaces created by hand, so a building can have several
+  such trees, only one of them with geometry;
 * or an IfcBuilding no IBPDI building links to.
 
 Below it: storeys (aggregates), spaces (aggregates from a storey) and desks - furniture contained
 in a storey or a space whose name or object type says it is a desk. A space directly under a
-building has no storey and is left out (the booking tables need one), as in the ESG aggregator.
+building has no storey and is left out (the booking tables need one).
 
 Every change re-derives the affected buildings completely from the stored nodes and edges, so
 applying a change twice, or reading a topic again, gives the same rows.
@@ -157,7 +157,7 @@ _STOREY_WORDS = {"eg": 0, "erdgeschoss": 0, "ug": -1, "kg": -1, "untergeschoss":
 
 
 def storey_ordinal(name: str | None) -> int | None:
-    """'Ebene -1' -> -1, 'OG 2' -> 2, 'EG' -> 0, 'UG' -> -1; None when the name says nothing."""
+    """'Ebene -2' -> -2, 'OG 2' -> 2, 'EG' -> 0, 'UG' -> -1; None when the name says nothing."""
     if not name:
         return None
     lowered = name.strip().lower()
@@ -494,7 +494,7 @@ class GraphProjector:
                 building.is_active = False
                 await self._deactivate_below(session, building, keep_levels=set())
                 await session.flush()
-                # Publishes that its released rooms and desks are gone (PBI 9748).
+                # Publishes that its released rooms and desks are gone.
                 await apply_rules(session, building)
             return
 
@@ -594,7 +594,7 @@ class GraphProjector:
         """Street, city and coordinates from the IBPDI address of the building, if it has one.
 
         The coordinates place an IFC model without a proper georeference: Revit writes its
-        default site (Munich) into models that were never located, the HQ model included.
+        default site (Munich) into models that were never located.
         """
         v = self.vocabulary
         rows = await session.execute(

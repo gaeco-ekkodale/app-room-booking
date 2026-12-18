@@ -51,7 +51,11 @@ With the gaeco platform running locally, from the repository root:
 | `start.bat 2` | builds the images from local source, then starts the app |
 | `start.bat 3` | builds the images, starts nothing |
 | `start.bat nobuild` | mode 1 with the tags in `_docker/.env` |
-| `start.bat demo` | runs the demo seed `_docker/demo/seed.py`: releases rooms of the demo building and books some |
+| `start.bat demo` | runs the demo seed `_docker/demo/seed.py`: releases rooms of the Medical Clinic, adds desks and books some |
+
+`start.bat demo` takes the stack's values from the `.env` of the gaeco repository and the helper
+`gaeco_demo` from its `demodata/lib`: set `GAECO_EXT_DIR` to the gaeco repository (default `../gaeco`,
+then `../gaeco-ext`).
 
 `start.bat` creates a missing `_docker/.env` from `.env.example`. By hand:
 `cd _docker && docker compose -f docker-compose.yml -f docker-compose.override.yml up -d`.
@@ -73,7 +77,7 @@ cd Client && cp .env.example .env && npm ci && npm run dev              # http:/
 cd Client && npm test && npm run lint && npm run build
 ```
 
-Build as the pipelines do (NUKE, `build/`): `./build.sh --target ServerCI`, `./build.sh --target ClientCI`.
+The CI build (`build/`, `_pipeline/`) is not part of the public repository.
 
 ## Documentation
 
@@ -82,7 +86,7 @@ Build as the pipelines do (NUKE, `build/`): `./build.sh --target ServerCI`, `./b
 - [docs/developer/](docs/developer/README.md): [architecture](docs/developer/01-architecture.md),
   [interfaces](docs/developer/02-interfaces.md), [data model](docs/developer/03-data-model.md),
   [configuration](docs/developer/04-configuration.md), [development](docs/developer/05-development.md)
-  (local server, tests, screenshots)
+  (local server, tests)
 - [Server/ifc2imdf/README.md](Server/ifc2imdf/README.md): the IFC to IMDF converter
 - Writing a gaeco app: [modules guide](https://github.com/gaeco-ekkodale/gaeco/tree/main/docs/developer/modules),
   [app template](https://github.com/gaeco-ekkodale/app-boilerplate)

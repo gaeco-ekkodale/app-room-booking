@@ -38,7 +38,7 @@ export function levelLabel(level: { name?: string | null; short_name?: string | 
   return level.name?.trim() || level.short_name?.trim() || (level.ordinal != null ? `Geschoss ${level.ordinal}` : 'Geschoss')
 }
 
-/** Where a place sits in the building, outermost first: "HQ › Ebene 1 › 2.14 · Open Space". */
+/** Where a place sits in the building, outermost first: "Musterhaus › OG 1 › 2.14 · Open Space". */
 export function placePath(...parts: (string | null | undefined)[]): string {
   return parts.map((p) => p?.trim()).filter(Boolean).join(' › ')
 }

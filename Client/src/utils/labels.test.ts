@@ -35,7 +35,7 @@ describe('category label', () => {
 
 describe('level label', () => {
   it('uses the name from the model', () => {
-    expect(levelLabel({ name: 'Ebene 1', ordinal: 1 })).toBe('Ebene 1')
+    expect(levelLabel({ name: 'OG 1', ordinal: 1 })).toBe('OG 1')
   })
 
   it('falls back to the short name, then to the storey number', () => {
@@ -46,7 +46,7 @@ describe('level label', () => {
 
 describe('place path', () => {
   it('reads from the building down to the place and skips what is missing', () => {
-    expect(placePath('HQ', 'Ebene 1', null, '2.14 · Open Space')).toBe('HQ › Ebene 1 › 2.14 · Open Space')
+    expect(placePath('Musterhaus', 'OG 1', null, '2.14 · Open Space')).toBe('Musterhaus › OG 1 › 2.14 · Open Space')
     expect(placePath(undefined, '')).toBe('')
   })
 })
@@ -103,7 +103,7 @@ describe('occupancy facts', () => {
   })
   const building = (levels: BuildingOccupancy['levels']): BuildingOccupancy => ({
     building_id: 'b',
-    building_name: 'HQ',
+    building_name: 'Musterhaus',
     has_geometry: true,
     start_time: '',
     end_time: '',
@@ -115,7 +115,7 @@ describe('occupancy facts', () => {
       building([
         {
           id: 'l0',
-          name: 'Ebene 0',
+          name: 'EG',
           ordinal: 0,
           rooms: [
             room('1.01', { free: false }),
@@ -123,7 +123,7 @@ describe('occupancy facts', () => {
           ],
           desks: [desk('T9')],
         },
-        { id: 'l1', name: 'Ebene 1', ordinal: 1, rooms: [], desks: [] },
+        { id: 'l1', name: 'OG 1', ordinal: 1, rooms: [], desks: [] },
       ]),
     )
     // The open-plan room is no place of its own; the empty storey does not count.
@@ -147,14 +147,14 @@ describe('places taken', () => {
   })
   const occupancy: BuildingOccupancy = {
     building_id: 'b',
-    building_name: 'HQ',
+    building_name: 'Musterhaus',
     has_geometry: true,
     start_time: '',
     end_time: '',
     levels: [
       {
         id: 'l0',
-        name: 'Ebene 0',
+        name: 'EG',
         ordinal: 0,
         rooms: [
           room({ id: 'r1', name: '1.01', free: false }),

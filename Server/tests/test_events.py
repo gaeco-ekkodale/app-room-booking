@@ -23,7 +23,7 @@ from app.events.outbox import OutboxEvent, OutboxPublisher, PublishFailed
 from app.graph.projector import GraphProjector, NodeDeleted
 from app.models.booking import Booking
 from app.models.building import Building
-from tests.test_graph_projection import HQ, UC
+from tests.test_graph_projection import OFFICE, UC
 
 # Tomorrow morning: the API refuses bookings that start in the past.
 T0 = (datetime.now(UTC) + timedelta(days=1)).replace(hour=9, minute=0, second=0, microsecond=0)
@@ -33,9 +33,9 @@ PERSONAL = {"UserId", "Email", "UserName", "Title", "Notes"}
 
 
 @pytest.fixture
-async def hq(db):
+async def office(db):
     projector = GraphProjector()
-    for event in HQ:
+    for event in OFFICE:
         await projector.apply(db, event)
     building = (
         await db.execute(select(Building).where(Building.graph_node_id == "B"))
@@ -57,12 +57,12 @@ async def release(client, building, room_name):
     return room
 
 
-async def test_nothing_is_announced_before_the_release(db, hq):
+async def test_nothing_is_announced_before_the_release(db, office):
     assert await events(db, "SpaceSettingsChanged") == []
 
 
-async def test_releasing_a_room_announces_the_room_and_its_desk(client, db, hq):
-    building, _ = hq
+async def test_releasing_a_room_announces_the_room_and_its_desk(client, db, office):
+    building, _ = office
 
     await release(client, building, "2")
 
@@ -79,8 +79,8 @@ async def test_releasing_a_room_announces_the_room_and_its_desk(client, db, hq):
     assert {e.topic for e in changed} == {"ekkodale.gaeco.app-room-booking.public.spaces"}
 
 
-async def test_booking_events_say_where_and_when_but_not_who(client, db, hq):
-    building, _ = hq
+async def test_booking_events_say_where_and_when_but_not_who(client, db, office):
+    building, _ = office
     room = await release(client, building, "1")
 
     created = await client.post(
@@ -102,8 +102,8 @@ async def test_booking_events_say_where_and_when_but_not_who(client, db, hq):
     assert cancelled[0].payload["Status"] == "cancelled"
 
 
-async def test_moving_a_booking_is_announced(client, db, hq):
-    building, _ = hq
+async def test_moving_a_booking_is_announced(client, db, office):
+    building, _ = office
     room = await release(client, building, "1")
     created = (await client.post("/bookings/", json={"room_id": room["id"], **WINDOW})).json()
 
@@ -115,8 +115,8 @@ async def test_moving_a_booking_is_announced(client, db, hq):
     assert changed.payload["StartTime"] == later
 
 
-async def test_cancelling_through_patch_is_announced_as_a_cancellation(client, db, hq):
-    building, _ = hq
+async def test_cancelling_through_patch_is_announced_as_a_cancellation(client, db, office):
+    building, _ = office
     room = await release(client, building, "1")
     created = (await client.post("/bookings/", json={"room_id": room["id"], **WINDOW})).json()
 
@@ -128,8 +128,8 @@ async def test_cancelling_through_patch_is_announced_as_a_cancellation(client, d
     assert cancelled.payload["Status"] == "cancelled"
 
 
-async def test_times_are_announced_in_utc(client, db, hq):
-    building, _ = hq
+async def test_times_are_announced_in_utc(client, db, office):
+    building, _ = office
     room = await release(client, building, "1")
     local = {
         k: datetime.fromisoformat(v).astimezone(timezone(timedelta(hours=1))).isoformat()
@@ -142,8 +142,8 @@ async def test_times_are_announced_in_utc(client, db, hq):
     assert booked.payload["StartTime"] == T0.isoformat()
 
 
-async def test_deleting_a_desk_announces_it_and_cancels_its_bookings(client, db, hq):
-    building, _ = hq
+async def test_deleting_a_desk_announces_it_and_cancels_its_bookings(client, db, office):
+    building, _ = office
     await release(client, building, "2")
     data = (await client.get(f"/buildings/{building.id}/occupancy", params=WINDOW)).json()
     desk_id = next(d["id"] for lv in data["levels"] for r in lv["rooms"] for d in r["desks"])
@@ -158,8 +158,8 @@ async def test_deleting_a_desk_announces_it_and_cancels_its_bookings(client, db,
     assert cancelled.key == desk_id
 
 
-async def test_deleted_building_announces_its_spaces_as_gone(client, db, hq):
-    building, projector = hq
+async def test_deleted_building_announces_its_spaces_as_gone(client, db, office):
+    building, projector = office
     await release(client, building, "2")
 
     await projector.apply(db, NodeDeleted("B"))
@@ -185,8 +185,8 @@ class FakeProducer:
         return 0
 
 
-async def test_publisher_sends_in_order_and_retries_what_failed(client, db, hq):
-    building, _ = hq
+async def test_publisher_sends_in_order_and_retries_what_failed(client, db, office):
+    building, _ = office
     await release(client, building, "2")  # two events: room and desk
     factory = async_sessionmaker(db.bind, expire_on_commit=False)
     config = Settings(kafka_address="x", keycloak_client_id="app-room-booking")
@@ -212,8 +212,8 @@ async def test_publisher_sends_in_order_and_retries_what_failed(client, db, hq):
     assert all(e.published_at for e in await events(db))
 
 
-async def test_an_ended_booking_cannot_be_cancelled_through_patch(client, db, hq):
-    building, _ = hq
+async def test_an_ended_booking_cannot_be_cancelled_through_patch(client, db, office):
+    building, _ = office
     room = await release(client, building, "1")
     created = (await client.post("/bookings/", json={"room_id": room["id"], **WINDOW})).json()
     booking = await db.get(Booking, uuid.UUID(created["id"]))
@@ -227,8 +227,8 @@ async def test_an_ended_booking_cannot_be_cancelled_through_patch(client, db, hq
     assert await events(db, "BookingCancelled") == []
 
 
-async def test_a_commit_with_an_event_wakes_the_publisher(client, db, hq):
-    building, _ = hq
+async def test_a_commit_with_an_event_wakes_the_publisher(client, db, office):
+    building, _ = office
     outbox._wake.clear()
 
     await release(client, building, "2")
@@ -236,7 +236,7 @@ async def test_a_commit_with_an_event_wakes_the_publisher(client, db, hq):
     assert outbox._wake.is_set()
 
 
-async def test_a_commit_without_an_event_does_not_wake_the_publisher(client, db, hq):
+async def test_a_commit_without_an_event_does_not_wake_the_publisher(client, db, office):
     outbox._wake.clear()
 
     await client.get("/me")

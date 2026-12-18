@@ -24,31 +24,15 @@ A new migration after a model change: `alembic revision --autogenerate -m "<what
 - Server: `cd Server && python -m pytest` (SQLite in memory). Tests marked `integration` need Kafka and
   PostgreSQL, `slow` ones convert real IFC models. Lint: `ruff check .`.
 - Client: `cd Client && npm test` (vitest), `npm run test:ci` with coverage, `npm run lint`.
-- As the pipelines do: `./build.sh --target ServerCI`, `./build.sh --target ClientCI` (Windows
-  `build.cmd`).
+- The CI build (`build/`, `_pipeline/`) is not part of the public repository.
 
 IFC sample models are not in this repository; they are in
 [gaeco `demodata/IFC/models`](https://github.com/gaeco-ekkodale/gaeco/tree/main/demodata/IFC/models) (Git LFS).
 
 ## Screenshots of the user guide
 
-`docs/user/images/tooling/shots.mjs` (Playwright) takes the images in `docs/user/images/` by driving a
-running platform: login at the PluginHost, release in Verwaltung, booking, Meine Buchungen, Navigation. It
-needs a fresh platform with RoomBooking and the HQ demo model uploaded, with nothing released and
-nothing booked (not after `start.bat demo`); it releases, books and cancels on the way, so set the
-platform up again after a run. Node.js 20+.
-
-```bash
-cd docs/user/images/tooling
-npm install
-npm run install-browser   # once
-npm run shots
-```
-
-Environment (optional): `GAECO_URL` (default `http://localhost:5000`), `GAECO_USER` / `GAECO_PASSWORD`
-(`admin` / `admin`), `DOCS_BUILDING` (`ekkodale Headquarter`), `DOCS_ROOM_X/Y` and `DOCS_START_X/Y`
-(the click points on the map for the room to book and the start room of the route).
-`22-instance-viewer-buchung.png` is not generated.
+The screenshots in `docs/user/images/` are taken on an internal test instance with an internal tool; only the
+sign-in page is part of the public repository.
 
 ## Troubleshooting
 

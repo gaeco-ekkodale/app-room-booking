@@ -72,8 +72,8 @@ async def sessions(migrated):
 async def place(sessions):
     async with sessions() as db:
         user = User(keycloak_subject="sub-a", email="a@example.com", name="A")
-        building = Building(name="HQ")
-        level = Level(building=building, name="Ebene 0", ordinal=0)
+        building = Building(name="Musterhaus")
+        level = Level(building=building, name="EG", ordinal=0)
         room = Room(is_bookable=True, level=level, name="Büro")
         db.add_all([user, building, level, room])
         await db.commit()

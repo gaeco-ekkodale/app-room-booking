@@ -19,7 +19,7 @@ from app.config import settings
 from app.graph.projector import GraphProjector, NodeUpserted
 from app.models.building import Building
 from app.routers import deps
-from tests.test_graph_projection import CLS, HQ, NAME, UC
+from tests.test_graph_projection import CLS, NAME, OFFICE, UC
 
 # Tomorrow morning: the API refuses bookings that start in the past.
 T0 = (datetime.now(UTC) + timedelta(days=1)).replace(hour=9, minute=0, second=0, microsecond=0)
@@ -27,9 +27,9 @@ WINDOW = {"start_time": T0.isoformat(), "end_time": (T0 + timedelta(hours=1)).is
 
 
 @pytest.fixture
-async def hq(db):
+async def office(db):
     projector = GraphProjector()
-    for event in HQ:
+    for event in OFFICE:
         await projector.apply(db, event)
     building = (
         await db.execute(select(Building).where(Building.graph_node_id == "B"))
@@ -57,8 +57,8 @@ async def occupancy(client, building):
     return rooms, desks
 
 
-async def test_settings_list_all_furniture_with_their_state(client, hq):
-    building, _ = hq
+async def test_settings_list_all_furniture_with_their_state(client, office):
+    building, _ = office
 
     response = await client.get(f"/admin/buildings/{building.id}")
 
@@ -73,8 +73,8 @@ async def test_settings_list_all_furniture_with_their_state(client, hq):
     assert rooms["1"]["is_bookable"] is False
 
 
-async def test_users_see_nothing_before_the_release(client, hq):
-    building, _ = hq
+async def test_users_see_nothing_before_the_release(client, office):
+    building, _ = office
 
     offered, desks = await occupancy(client, building)
 
@@ -82,8 +82,8 @@ async def test_users_see_nothing_before_the_release(client, hq):
     assert desks == set()
 
 
-async def test_releasing_a_room_releases_its_desks(client, hq):
-    building, _ = hq
+async def test_releasing_a_room_releases_its_desks(client, office):
+    building, _ = office
     rooms, _ = by_name((await client.get(f"/admin/buildings/{building.id}")).json())
 
     data = (await client.patch(f"/admin/rooms/{rooms['2']['id']}", json={"bookable": "yes"})).json()
@@ -96,10 +96,10 @@ async def test_releasing_a_room_releases_its_desks(client, hq):
     assert desks == {"Tisch 1600x1100 #2425476"}
 
 
-async def test_release_a_whole_storey(client, hq):
-    building, _ = hq
+async def test_release_a_whole_storey(client, office):
+    building, _ = office
     settings_json = (await client.get(f"/admin/buildings/{building.id}")).json()
-    ground = next(lv for lv in settings_json["levels"] if lv["name"] == "Ebene 0")
+    ground = next(lv for lv in settings_json["levels"] if lv["name"] == "EG")
 
     await client.patch(f"/admin/levels/{ground['id']}", json={"bookable": "yes"})
 
@@ -107,8 +107,8 @@ async def test_release_a_whole_storey(client, hq):
     assert set(offered) == {"1", "2"}
 
 
-async def test_admin_makes_the_bistro_table_a_desk(client, hq):
-    building, _ = hq
+async def test_admin_makes_the_bistro_table_a_desk(client, office):
+    building, _ = office
     _, furniture = by_name((await client.get(f"/admin/buildings/{building.id}")).json())
 
     await client.patch(
@@ -119,8 +119,8 @@ async def test_admin_makes_the_bistro_table_a_desk(client, hq):
     assert "Bistrotisch #2446719" in desks
 
 
-async def test_room_switched_off_disappears_for_users(client, hq):
-    building, _ = hq
+async def test_room_switched_off_disappears_for_users(client, office):
+    building, _ = office
     rooms, _ = by_name((await client.get(f"/admin/buildings/{building.id}")).json())
 
     await client.patch(f"/admin/rooms/{rooms['1']['id']}", json={"bookable": "no"})
@@ -129,8 +129,8 @@ async def test_room_switched_off_disappears_for_users(client, hq):
     assert "1" not in offered
 
 
-async def test_automatic_release_with_exceptions(client, hq):
-    building, _ = hq
+async def test_automatic_release_with_exceptions(client, office):
+    building, _ = office
     rooms, _ = by_name((await client.get(f"/admin/buildings/{building.id}")).json())
     await client.patch(f"/admin/rooms/{rooms['1']['id']}", json={"bookable": "no"})
 
@@ -142,8 +142,8 @@ async def test_automatic_release_with_exceptions(client, hq):
     assert offered["2"]["is_open_plan"] is True
 
 
-async def test_open_plan_can_be_switched_off(client, hq):
-    building, _ = hq
+async def test_open_plan_can_be_switched_off(client, office):
+    building, _ = office
     rooms, _ = by_name((await client.get(f"/admin/buildings/{building.id}")).json())
     await client.patch(f"/admin/rooms/{rooms['2']['id']}", json={"bookable": "yes"})
 
@@ -154,8 +154,8 @@ async def test_open_plan_can_be_switched_off(client, hq):
     assert rooms_after["2"]["open_plan"] == "no"
 
 
-async def test_settings_survive_the_next_projection(client, db, hq):
-    building, projector = hq
+async def test_settings_survive_the_next_projection(client, db, office):
+    building, projector = office
     rooms, furniture = by_name((await client.get(f"/admin/buildings/{building.id}")).json())
     await client.patch(f"/admin/rooms/{rooms['1']['id']}", json={"bookable": "no"})
     await client.patch(
@@ -172,8 +172,8 @@ async def test_settings_survive_the_next_projection(client, db, hq):
     assert furniture["Tischkicker #2458876"]["is_bookable"] is True
 
 
-async def test_not_bookable_room_cannot_be_booked(client, hq):
-    building, _ = hq
+async def test_not_bookable_room_cannot_be_booked(client, office):
+    building, _ = office
     rooms, _ = by_name((await client.get(f"/admin/buildings/{building.id}")).json())
     await client.patch(f"/admin/rooms/{rooms['1']['id']}", json={"bookable": "no"})
 
@@ -183,8 +183,8 @@ async def test_not_bookable_room_cannot_be_booked(client, hq):
     assert "not bookable" in response.json()["detail"]
 
 
-async def test_a_booking_cannot_be_moved_once_the_room_is_locked(client, hq):
-    building, _ = hq
+async def test_a_booking_cannot_be_moved_once_the_room_is_locked(client, office):
+    building, _ = office
     rooms, _ = by_name((await client.get(f"/admin/buildings/{building.id}")).json())
     await client.patch(f"/admin/rooms/{rooms['1']['id']}", json={"bookable": "yes"})
     booking = (await client.post("/bookings/", json={"room_id": rooms["1"]["id"], **WINDOW})).json()
@@ -199,8 +199,8 @@ async def test_a_booking_cannot_be_moved_once_the_room_is_locked(client, hq):
     assert response.status_code == 409
 
 
-async def test_a_room_created_by_hand_follows_the_release_rules(client, hq):
-    building, _ = hq
+async def test_a_room_created_by_hand_follows_the_release_rules(client, office):
+    building, _ = office
     await client.patch(f"/admin/buildings/{building.id}", json={"rooms_bookable_default": True})
     level_id = (await client.get(f"/buildings/{building.id}/levels")).json()[0]["id"]
 
@@ -210,8 +210,8 @@ async def test_a_room_created_by_hand_follows_the_release_rules(client, hq):
     assert response.status_code == 201
 
 
-async def test_admin_api_is_for_admins_only(client, hq, monkeypatch):
-    building, _ = hq
+async def test_admin_api_is_for_admins_only(client, office, monkeypatch):
+    building, _ = office
     monkeypatch.setattr(settings, "environment", "production")
     monkeypatch.setattr(deps, "decode_token", lambda _t: {"sub": "u1", "email": "u@x.de"})
 
@@ -222,8 +222,8 @@ async def test_admin_api_is_for_admins_only(client, hq, monkeypatch):
     assert response.status_code == 403
 
 
-async def test_selection_changes_several_rooms_and_furniture_at_once(client, hq):
-    building, _ = hq
+async def test_selection_changes_several_rooms_and_furniture_at_once(client, office):
+    building, _ = office
     rooms, furniture = by_name((await client.get(f"/admin/buildings/{building.id}")).json())
 
     response = await client.patch(
@@ -243,8 +243,8 @@ async def test_selection_changes_several_rooms_and_furniture_at_once(client, hq)
     assert furniture["Bistrotisch #2446719"]["is_bookable"] is True
 
 
-async def test_selection_sets_the_booking_mode_of_rooms(client, hq):
-    building, _ = hq
+async def test_selection_sets_the_booking_mode_of_rooms(client, office):
+    building, _ = office
     rooms, _ = by_name((await client.get(f"/admin/buildings/{building.id}")).json())
 
     response = await client.patch(
@@ -255,8 +255,8 @@ async def test_selection_sets_the_booking_mode_of_rooms(client, hq):
     assert by_name(response.json())[0]["1"]["is_open_plan"] is True
 
 
-async def test_selection_refuses_what_is_not_in_the_building_or_says_nothing(client, hq):
-    building, _ = hq
+async def test_selection_refuses_what_is_not_in_the_building_or_says_nothing(client, office):
+    building, _ = office
     rooms, furniture = by_name((await client.get(f"/admin/buildings/{building.id}")).json())
     url = f"/admin/buildings/{building.id}/selection"
 
@@ -275,9 +275,9 @@ async def test_selection_refuses_what_is_not_in_the_building_or_says_nothing(cli
     )
 
 
-async def test_the_map_learns_what_is_released(client, hq):
+async def test_the_map_learns_what_is_released(client, office):
     # The navigation reads rooms and desks directly; booking there is offered only when released.
-    building, _ = hq
+    building, _ = office
     rooms, _ = by_name((await client.get(f"/admin/buildings/{building.id}")).json())
     room_id = rooms["2"]["id"]
     before = (await client.get(f"/rooms/{room_id}")).json()

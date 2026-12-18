@@ -29,8 +29,8 @@ T0 = datetime(2026, 11, 2, 9, 0, tzinfo=UTC)
 @pytest.fixture
 async def site(db):
     user = User(keycloak_subject="sub-a", email="a@example.com", name="A")
-    building = Building(name="HQ")
-    level = Level(building=building, name="Ebene 0", ordinal=0)
+    building = Building(name="Musterhaus")
+    level = Level(building=building, name="EG", ordinal=0)
     office = Room(is_bookable=True, level=level, name="Office 1")
     open_plan = Room(is_bookable=True, level=level, name="Open Space", is_open_plan=True)
     desk = Desk(is_bookable=True, room=open_plan, name="Desk 1")

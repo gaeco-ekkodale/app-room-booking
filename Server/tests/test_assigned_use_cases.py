@@ -20,7 +20,7 @@ from app.graph.assigned import AssignedUseCases, parse_state_topic
 from app.graph.state import GraphStateReader, StateStore, state_topic
 from app.graph.usecases import UseCases
 from app.main import app
-from tests.test_state_reader import UC1, UC2, hq_chunk, rooms, start
+from tests.test_state_reader import UC1, UC2, office_chunk, rooms, start
 
 
 @pytest.fixture
@@ -82,7 +82,7 @@ def reader_of(factory, use_cases, *visible):
 async def test_a_use_case_not_assigned_is_not_read_and_hidden_with_its_rows(db, factory):
     reader, read = reader_of(factory, UseCases(), UC2)
     topic = await start(reader.store, UC1)
-    await reader.store.save(UC1, topic, hq_chunk(), 0, 10, 1)
+    await reader.store.save(UC1, topic, office_chunk(), 0, 10, 1)
     assert await rooms(db)
 
     await reader._follow(UC1)
@@ -97,7 +97,7 @@ async def test_a_use_case_not_assigned_is_not_read_and_hidden_with_its_rows(db, 
 async def test_a_use_case_assigned_again_is_shown_before_it_is_read_on(db, factory):
     reader, read = reader_of(factory, UseCases(), UC1)
     topic = await start(reader.store, UC1)
-    await reader.store.save(UC1, topic, hq_chunk(), 0, 10, 1)
+    await reader.store.save(UC1, topic, office_chunk(), 0, 10, 1)
     await reader.store.set_hidden(UC1, True)
     assert await rooms(db) == {}
 
@@ -115,7 +115,7 @@ async def test_a_use_case_assigned_again_is_shown_before_it_is_read_on(db, facto
 async def test_a_deleted_use_case_loses_its_hidden_rows(db, factory):
     store = StateStore(factory)
     topic = await start(store, UC1)
-    await store.save(UC1, topic, hq_chunk(), 0, 10, 1)
+    await store.save(UC1, topic, office_chunk(), 0, 10, 1)
     await store.set_hidden(UC1, True)
 
     await store.forget(UC1)

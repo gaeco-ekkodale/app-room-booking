@@ -43,11 +43,11 @@ def _features(*features: dict) -> dict:
     return {"type": "FeatureCollection", "features": list(features)}
 
 
-async def _upload(client, content: bytes, filename: str = "hq.zip"):
+async def _upload(client, content: bytes, filename: str = "musterhaus.zip"):
     return await client.post(
         "/buildings/import",
         files={"file": (filename, content, "application/zip")},
-        data={"name": "HQ"},
+        data={"name": "Musterhaus"},
     )
 
 

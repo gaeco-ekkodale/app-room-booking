@@ -61,11 +61,11 @@ def relation_message(chunk, subject, predicate, obj):
     take(chunk, key, "RelationUpserted", json.dumps(body).encode())
 
 
-def hq_chunk(values_of_room=None):
+def office_chunk(values_of_room=None):
     chunk = {}
-    node_message(chunk, "B", "ibpdi", {IBPDI_NAME: "HQ"})
-    node_message(chunk, "H", "building", {NAME: "HQ"})
-    node_message(chunk, "S0", "storey", {NAME: "Ebene 0"})
+    node_message(chunk, "B", "ibpdi", {IBPDI_NAME: "Musterhaus"})
+    node_message(chunk, "H", "building", {NAME: "Musterhaus"})
+    node_message(chunk, "S0", "storey", {NAME: "EG"})
     node_message(chunk, "R1", "space", values_of_room or {NAME: "1"})
     node_message(chunk, "W", "wall", {NAME: "Wand"})
     relation_message(chunk, "B", LINK, "H")
@@ -129,7 +129,7 @@ async def test_a_chunk_builds_the_bookable_building(db, factory):
     store = StateStore(factory)
     topic = await start(store, UC1)
 
-    await store.save(UC1, topic, hq_chunk(), 0, 10, 1)
+    await store.save(UC1, topic, office_chunk(), 0, 10, 1)
 
     assert set(await rooms(db)) == {"R1"}
     # Walls and their relations are not kept.
@@ -145,7 +145,7 @@ async def test_a_moved_position_rolls_the_chunk_back(db, factory):
     topic = await start(store, UC1)
 
     with pytest.raises(PositionMoved):
-        await store.save(UC1, topic, hq_chunk(), 5, 10, 1)
+        await store.save(UC1, topic, office_chunk(), 5, 10, 1)
 
     assert await rooms(db) == {}
 
@@ -154,8 +154,8 @@ async def test_a_node_two_use_cases_show_keeps_the_values_of_both(db, factory):
     store = StateStore(factory)
     t1, t2 = await start(store, UC1), await start(store, UC2)
     area = "https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/prop/NetFloorArea"
-    await store.save(UC1, t1, hq_chunk({NAME: "1"}), 0, 10, 1)
-    await store.save(UC2, t2, hq_chunk({area: "21.5"}), 0, 10, 1)
+    await store.save(UC1, t1, office_chunk({NAME: "1"}), 0, 10, 1)
+    await store.save(UC2, t2, office_chunk({area: "21.5"}), 0, 10, 1)
 
     room = (await rooms(db))["R1"]
     assert (room.name, room.area) == ("1", 21.5)
@@ -174,8 +174,8 @@ async def test_a_hidden_use_case_leaves_the_merged_graph_until_it_is_shown(db, f
     store = StateStore(factory)
     t1, t2 = await start(store, UC1), await start(store, UC2)
     area = "https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/prop/NetFloorArea"
-    await store.save(UC1, t1, hq_chunk({NAME: "1"}), 0, 10, 1)
-    await store.save(UC2, t2, hq_chunk({area: "21.5"}), 0, 10, 1)
+    await store.save(UC1, t1, office_chunk({NAME: "1"}), 0, 10, 1)
+    await store.save(UC2, t2, office_chunk({area: "21.5"}), 0, 10, 1)
 
     assert await store.set_hidden(UC2, True)
     assert not await store.set_hidden(UC2, True)
@@ -183,7 +183,7 @@ async def test_a_hidden_use_case_leaves_the_merged_graph_until_it_is_shown(db, f
     assert (room.name, room.area) == ("1", None)
 
     # A chunk of the visible use case does not bring the hidden values back.
-    await store.save(UC1, t1, hq_chunk({NAME: "1a"}), 10, 20, 1)
+    await store.save(UC1, t1, office_chunk({NAME: "1a"}), 10, 20, 1)
     room = (await rooms(db))["R1"]
     assert (room.name, room.area) == ("1a", None)
 
@@ -197,7 +197,7 @@ async def test_a_hidden_use_case_leaves_the_merged_graph_until_it_is_shown(db, f
 async def test_a_tombstone_takes_the_room_out(db, factory):
     store = StateStore(factory)
     topic = await start(store, UC1)
-    await store.save(UC1, topic, hq_chunk(), 0, 10, 1)
+    await store.save(UC1, topic, office_chunk(), 0, 10, 1)
 
     await store.save(UC1, topic, {"node/R1": None}, 10, 11, 1)
 
@@ -207,11 +207,11 @@ async def test_a_tombstone_takes_the_room_out(db, factory):
 async def test_the_sweep_ends_a_rebuild_with_what_the_topic_still_holds(db, factory):
     store = StateStore(factory)
     topic = await start(store, UC1)
-    await store.save(UC1, topic, hq_chunk(), 0, 10, 1)
+    await store.save(UC1, topic, office_chunk(), 0, 10, 1)
     await store.sweep(UC1, topic, 1)
 
     generation = await store.begin_rebuild(UC1, topic, 10, "topic-id")
-    chunk = hq_chunk()
+    chunk = office_chunk()
     del chunk["node/R1"]
     await store.save(UC1, topic, chunk, 10, 20, generation)
     assert "R1" in await rooms(db)  # the old rows stay until the end of the topic
@@ -267,7 +267,7 @@ def file_body(**values):
             "ImportSourceId": UPLOAD,
             "UseCaseId": UC1,
             "BuildingNodeId": "B",
-            "Name": "hq.ifc",
+            "Name": "musterhaus.ifc",
             "Bucket": "ifc-files",
             "ObjectKey": "k",
             "Etag": "e",

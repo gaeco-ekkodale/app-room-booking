@@ -62,7 +62,7 @@ tree linked to it (`BuildingHasIfcBuilding`), or an IfcBuilding no IBPDI buildin
 `aggregates` from the IfcBuilding, spaces by `aggregates` from a storey, furniture by `containsElement`
 from a storey or space. Rows are matched by `graph_node_id`, never recreated; nodes that leave the graph
 make their rows inactive, so past bookings still resolve. Storeys are ordered by the number in their
-name (`Ebene -1`, `OG 2`, `UG`, `EG`).
+name (`Ebene -2`, `OG 2`, `UG`, `EG`).
 
 **Floor plans.** `IfcModelService` downloads a new file, converts it with `ifc2imdf` and stores the
 IMDF on the building (`buildings.imdf_data`). `link_geometry` puts the shapes on storeys, rooms and

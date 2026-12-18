@@ -567,7 +567,7 @@ export function buildPathCoords(
 export type RouteLeg<T> = { levelImdfId: string | null; steps: T[] }
 
 /**
- * Splits a route into its storeys, so it reads "Ebene 0: … → Treppe, Ebene 1: Treppe → …".
+ * Splits a route into its storeys, so it reads "EG: … → Treppe, OG 1: Treppe → …".
  * A storey the route returns to later is a leg of its own.
  */
 export function routeLegs<T extends { levelImdfId: string | null }>(steps: T[]): RouteLeg<T>[] {

@@ -50,7 +50,7 @@ export function OccupancyView({ buildingId, start, end }: Props) {
   const qc = useQueryClient()
   const [onlyFree, setOnlyFree] = useState(false)
   const [search, setSearch] = useState('')
-  // Places picked for one booking of several (PBI 9746), by key "room:<id>" / "desk:<id>".
+  // Places picked for one booking of several, by key "room:<id>" / "desk:<id>".
   const [selected, setSelected] = useState<Map<string, Target>>(new Map())
   // A new building or window starts without picked places (reset during render, not in an effect).
   const windowKey = `${buildingId}|${start}|${end}`

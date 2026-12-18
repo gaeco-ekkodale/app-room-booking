@@ -22,9 +22,9 @@ const desk = (over: Partial<SpaceAtNode> = {}): SpaceAtNode => ({
   room_name: '1',
   room_long_name: 'Großraum',
   level_id: 'l0',
-  level_name: 'Ebene 0',
+  level_name: 'EG',
   building_id: 'b1',
-  building_name: 'HQ',
+  building_name: 'Musterhaus',
   bookable: true,
   reason: null,
   free: true,
@@ -59,11 +59,11 @@ describe('space state', () => {
 
 describe('space title', () => {
   it('names a desk with its room, storey and building', () => {
-    expect(spaceTitle(desk())).toEqual({ title: 'Tisch A', location: '1 · Großraum · Ebene 0 · HQ' })
+    expect(spaceTitle(desk())).toEqual({ title: 'Tisch A', location: '1 · Großraum · EG · Musterhaus' })
   })
 
   it('names a room by number and name', () => {
     const room = desk({ kind: 'room', name: '8', room_name: '8', room_long_name: 'Meeting' })
-    expect(spaceTitle(room)).toEqual({ title: '8 · Meeting', location: 'Ebene 0 · HQ' })
+    expect(spaceTitle(room)).toEqual({ title: '8 · Meeting', location: 'EG · Musterhaus' })
   })
 })

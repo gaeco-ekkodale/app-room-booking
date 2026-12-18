@@ -81,7 +81,7 @@ def ifc_path(tmp_path, request, monkeypatch):
         "root.create_entity", model, ifc_class="IfcBuilding", name="Test building"
     )
     storey = ifcopenshell.api.run(
-        "root.create_entity", model, ifc_class="IfcBuildingStorey", name="Ebene 0"
+        "root.create_entity", model, ifc_class="IfcBuildingStorey", name="EG"
     )
     for child, parent in ((site, project), (building, site), (storey, building)):
         ifcopenshell.api.run(

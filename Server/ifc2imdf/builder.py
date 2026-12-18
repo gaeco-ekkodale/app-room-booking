@@ -424,7 +424,7 @@ def _build_stair_relationships(
     A stair belongs to the storey it starts on and leads to the next one up. Its low end lies
     in a unit below (where it starts), its high end in a unit above (where it arrives) -
     those two get a traversable relationship, ``through`` the stair. Models without
-    stairwell spaces (the HQ model, most Revit office models) can only be routed across
+    stairwell spaces (most Revit office models) can only be routed across
     storeys this way.
     """
     by_elevation = sorted(extract.storeys, key=lambda s: s.elevation)

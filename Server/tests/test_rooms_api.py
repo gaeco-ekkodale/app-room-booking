@@ -17,8 +17,8 @@ from app.models.room import Room
 
 
 async def _graph_room(db):
-    building = Building(name="HQ", graph_node_id="B")
-    level = Level(building=building, name="Ebene 0", graph_node_id="S0")
+    building = Building(name="Musterhaus", graph_node_id="B")
+    level = Level(building=building, name="EG", graph_node_id="S0")
     room = Room(level=level, name="1", graph_node_id="R1")
     gone = Room(level=level, name="old", graph_node_id="R9", is_active=False)
     db.add_all([building, level, room, gone])

@@ -28,6 +28,7 @@ import logging
 import time
 
 from .. import kafka
+from ..kafka_log import KafkaConnectionLog
 from ..progress import ProgressBoard, board
 
 logger = logging.getLogger(__name__)
@@ -50,6 +51,7 @@ class ReplayReader:
         self._consumer_factory = consumer_factory
         self.progress = progress
         self.last_error: str | None = None
+        self.connection = KafkaConnectionLog(logger, kafka.group(self.KIND))
 
     # -- what a subclass decides ---------------------------------------------------------------
 
@@ -70,7 +72,7 @@ class ReplayReader:
             return self._consumer_factory()
         from confluent_kafka import Consumer
 
-        return Consumer(kafka.reader_config(self.KIND))
+        return Consumer({**kafka.reader_config(self.KIND), **self.connection.settings()})
 
     async def consume(self) -> None:
         delay = 1.0
@@ -103,6 +105,8 @@ class ReplayReader:
             await self.on_read_started()
             while True:
                 messages = await asyncio.to_thread(consumer.consume, self.BATCH_SIZE, 1.0)
+                if messages:
+                    self.connection.reachable()
                 for message in messages:
                     error = message.error()
                     if error is None:

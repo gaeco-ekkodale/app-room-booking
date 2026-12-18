@@ -50,23 +50,23 @@ def graph():
     agg = "https://gaeco.ekkodale.com/ontology/aggregates"
     contains = "https://gaeco.ekkodale.com/ontology/containsElement"
     return [
-        NodeUpserted("B", f"{IBPDI}/Building", {f"{IBPDI}/Building/Name": "HQ"}),
+        NodeUpserted("B", f"{IBPDI}/Building", {f"{IBPDI}/Building/Name": "Musterhaus"}),
         NodeUpserted(
             "A",
             f"{IBPDI}/Address",
             {
-                f"{IBPDI}/Address/StreetName": "Friedrichstraße",
-                f"{IBPDI}/Address/HouseNumber": "10",
-                f"{IBPDI}/Address/City": "Wiesbaden",
-                f"{IBPDI}/Address/DeprecatedLatitude": "50.0802",
-                f"{IBPDI}/Address/DeprecatedLongitude": "8.2437",
+                f"{IBPDI}/Address/StreetName": "Lindenallee",
+                f"{IBPDI}/Address/HouseNumber": "5",
+                f"{IBPDI}/Address/City": "Musterstadt",
+                f"{IBPDI}/Address/DeprecatedLatitude": "50.1234",
+                f"{IBPDI}/Address/DeprecatedLongitude": "8.5678",
             },
         ),
         NodeUpserted("I", f"{IFC}/class/IfcBuilding", {}),
         NodeUpserted(
             "S",
             f"{IFC}/class/IfcBuildingStorey",
-            {f"{IFC}/prop/GlobalId": "gS", f"{IFC}/prop/Name": "Ebene 0"},
+            {f"{IFC}/prop/GlobalId": "gS", f"{IFC}/prop/Name": "EG"},
         ),
         NodeUpserted(
             "R1", f"{IFC}/class/IfcSpace", {f"{IFC}/prop/GlobalId": "g1", f"{IFC}/prop/Name": "1"}
@@ -160,7 +160,7 @@ def published(source="up-1", building="B"):
         "ImportSourceId": source,
         "BuildingNodeId": building,
         "UseCaseId": "uc",
-        "Name": "hq.ifc",
+        "Name": "musterhaus.ifc",
         "Bucket": "ifc-files",
         "ObjectKey": f"uc/{building}/{source}/v1.ifc",
     }
@@ -172,8 +172,8 @@ async def test_address_gives_the_building_its_place(db):
     building = (
         await db.execute(select(Building).where(Building.graph_node_id == "B"))
     ).scalar_one()
-    assert building.address == "Friedrichstraße 10, Wiesbaden"
-    assert (building.lat, building.lon) == (50.0802, 8.2437)
+    assert building.address == "Lindenallee 5, Musterstadt"
+    assert (building.lat, building.lon) == (50.1234, 8.5678)
 
 
 async def test_model_is_converted_with_the_address_coordinates_and_linked(db, factory):
@@ -187,7 +187,7 @@ async def test_model_is_converted_with_the_address_coordinates_and_linked(db, fa
     service = IfcModelService(factory, store=FakeStore(), converter=converter)
     await service.on_published(published())
 
-    assert seen["args"] == (b"IFC", 50.0802, 8.2437)
+    assert seen["args"] == (b"IFC", 50.1234, 8.5678)
     db.expire_all()
     building = (
         await db.execute(select(Building).where(Building.graph_node_id == "B"))

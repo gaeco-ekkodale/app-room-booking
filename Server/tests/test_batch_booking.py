@@ -26,8 +26,8 @@ WINDOW = {"start_time": T0.isoformat(), "end_time": (T0 + timedelta(hours=2)).is
 
 
 async def _desks(db, count=3):
-    building = Building(name="HQ")
-    level = Level(building=building, name="Ebene 0", ordinal=0)
+    building = Building(name="Musterhaus")
+    level = Level(building=building, name="EG", ordinal=0)
     space = Room(is_bookable=True, level=level, name="Großraum", is_open_plan=True)
     office = Room(is_bookable=True, level=level, name="Büro")
     desks = [

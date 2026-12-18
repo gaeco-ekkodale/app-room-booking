@@ -1,4 +1,4 @@
-# Test and lint tooling (CI: Nuke ServerRestore installs both files).
+# Test and lint tooling (the CI build installs both files).
 pytest>=9.2.0
 pytest-asyncio>=1.5.0
 pytest-cov>=7.1.0

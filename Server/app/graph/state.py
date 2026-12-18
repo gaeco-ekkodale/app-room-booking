@@ -42,6 +42,7 @@ from dataclasses import dataclass
 from sqlalchemy import delete, func, select, tuple_, update
 
 from .. import kafka
+from ..kafka_log import KafkaConnectionLog
 from ..progress import ProgressBoard, board
 from .assigned import AssignedUseCases
 from .assigned import assigned as assigned_use_cases
@@ -688,11 +689,17 @@ class GraphStateReader:
         gone_codes = kafka.gone_errors()
         gone = []
 
+        connection = KafkaConnectionLog(logger, f"{kafka.group('state')} {use_case_id}")
+
         def on_error(error):
             if error.code() in gone_codes:
                 gone.append(error)  # a deleted topic is reported only here
+            else:
+                connection.on_error(error)
 
-        consumer = self._create_consumer({**kafka.reader_config("state"), "error_cb": on_error})
+        consumer = self._create_consumer(
+            {**kafka.reader_config("state"), **connection.settings(), "error_cb": on_error}
+        )
         try:
             position, generation, rebuilding = await self._start_reading(
                 consumer, use_case_id, topic
@@ -701,6 +708,8 @@ class GraphStateReader:
             saved, chunk, read_any = position, {}, False
             while not gone:
                 messages = await asyncio.to_thread(consumer.consume, self.BATCH_SIZE, 1.0)
+                if messages:
+                    connection.reachable()
                 for message in messages:
                     error = message.error()
                     if error is None:

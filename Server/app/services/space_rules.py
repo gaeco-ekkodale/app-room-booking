@@ -21,7 +21,7 @@ One place decides it, for the projection, the floor plan and the admin API alike
   at least one bookable desk.
 
 The effective values are stored on the rows (``is_bookable``, ``is_open_plan``) so every query can
-filter on them. ``apply_rules`` returns what changed, which is published as an event (PBI 9748).
+filter on them. ``apply_rules`` returns what changed, which is published as an event.
 """
 
 from __future__ import annotations

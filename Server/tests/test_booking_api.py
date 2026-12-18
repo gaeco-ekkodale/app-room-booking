@@ -28,8 +28,8 @@ ADMIN = {"resource_access": {"app-room-booking": {"roles": ["admin"]}}}
 
 @pytest.fixture
 async def room(db):
-    building = Building(name="HQ")
-    level = Level(building=building, name="Ebene 0", ordinal=0)
+    building = Building(name="Musterhaus")
+    level = Level(building=building, name="EG", ordinal=0)
     office = Room(is_bookable=True, level=level, name="Büro")
     db.add_all([building, level, office])
     await db.commit()

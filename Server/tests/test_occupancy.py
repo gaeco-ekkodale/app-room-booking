@@ -28,9 +28,9 @@ WINDOW = {"start_time": T0.isoformat(), "end_time": (T0 + timedelta(hours=2)).is
 
 async def _building(db):
     other = User(keycloak_subject="someone", email="o@x.de", name="Other")
-    building = Building(name="HQ")
-    ground = Level(building=building, name="Ebene 0", ordinal=0)
-    basement = Level(building=building, name="Ebene -1", ordinal=-1)
+    building = Building(name="Musterhaus")
+    ground = Level(building=building, name="EG", ordinal=0)
+    basement = Level(building=building, name="UG", ordinal=-1)
     office = Room(is_bookable=True, level=ground, name="1", area=150.0)
     open_space = Room(is_bookable=True, level=ground, name="2", is_open_plan=True)
     gone = Room(is_bookable=True, level=ground, name="old", is_active=False)
@@ -56,7 +56,7 @@ async def test_occupancy_lists_storeys_rooms_and_desks_with_their_state(client, 
 
     assert response.status_code == 200
     data = response.json()
-    assert [lv["name"] for lv in data["levels"]] == ["Ebene -1", "Ebene 0"]
+    assert [lv["name"] for lv in data["levels"]] == ["UG", "EG"]
     basement, ground = data["levels"]
     assert [d["name"] for d in basement["desks"]] == ["Tisch B"]
     rooms = {r["name"]: r for r in ground["rooms"]}
@@ -131,8 +131,8 @@ async def test_my_bookings_name_the_storey_of_a_desk_without_room(client, db):
     mine = (await client.get("/bookings/me")).json()
 
     assert mine[0]["desk_name"] == "Tisch B"
-    assert mine[0]["level_name"] == "Ebene -1"
-    assert mine[0]["building_name"] == "HQ"
+    assert mine[0]["level_name"] == "UG"
+    assert mine[0]["building_name"] == "Musterhaus"
 
 
 def test_natural_order():
